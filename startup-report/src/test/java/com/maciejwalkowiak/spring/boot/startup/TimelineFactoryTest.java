@@ -27,7 +27,8 @@ public class TimelineFactoryTest {
         List<Event> events = timelineFactory.getTimeline();
 
         // then
-        assertThat(events).hasSize(2);
+        // Now all events are returned: event1 (root), event2 (child), event3 (root)
+        assertThat(events).hasSize(3);
         assertThat(events).anySatisfy(it -> {
             assertThat(it.getParentId()).isNull();
             assertThat(it.getId()).isZero();
@@ -40,6 +41,11 @@ public class TimelineFactoryTest {
                         assertThat(child.getId()).isEqualTo(1);
                         assertThat(child.getParentId()).isEqualTo(it.getId());
                     });
+        });
+        assertThat(events).anySatisfy(it -> {
+            assertThat(it.getId()).isEqualTo(1);
+            assertThat(it.getName()).isEqualTo("event2");
+            assertThat(it.getParentId()).isEqualTo(0L);
         });
         assertThat(events).anySatisfy(it -> {
             assertThat(it.getId()).isEqualTo(2);
@@ -63,21 +69,61 @@ public class TimelineFactoryTest {
         List<Event> events = timelineFactory.getTimeline();
 
         // then
-        assertThat(events).hasSize(1);
-        Event topElement = events.get(0);
-        assertThat(topElement.getName()).isEqualTo("event1");
-        assertThat(topElement.getParentId()).isNull();
-        assertThat(topElement.getId()).isZero();
-
-        assertThat(topElement.getChildren()).anySatisfy(it -> {
+        // Now all events are returned: event1 (root), event2 (child), event3 (child)
+        assertThat(events).hasSize(3);
+        
+        // event1 should be included (root event)
+        assertThat(events).anySatisfy(it -> {
+            assertThat(it.getName()).isEqualTo("event1");
+            assertThat(it.getParentId()).isNull();
+            assertThat(it.getId()).isZero();
+            assertThat(it.getChildren()).hasSize(2);
+        });
+        
+        // event2 should also be included (child event)
+        assertThat(events).anySatisfy(it -> {
             assertThat(it.getName()).isEqualTo("event2");
-            assertThat(it.getParentId()).isNotNull();
+            assertThat(it.getParentId()).isEqualTo(0L);
             assertThat(it.getId()).isEqualTo(1);
         });
-        assertThat(topElement.getChildren()).anySatisfy(it -> {
+        
+        // event3 should also be included (child event)
+        assertThat(events).anySatisfy(it -> {
             assertThat(it.getName()).isEqualTo("event3");
-            assertThat(it.getParentId()).isNotNull();
+            assertThat(it.getParentId()).isEqualTo(0L);
             assertThat(it.getId()).isEqualTo(2);
+        });
+    }
+
+    @Test
+    void shouldIncludeAllEventsWhenParentIsMissing() {
+        // given
+        startup.startRecording();
+        StartupStep step1 = startup.start("event1");
+        StartupStep step2 = startup.start("event2");
+        step2.end();
+        step1.end();
+
+        // when
+        List<Event> events = timelineFactory.getTimeline();
+
+        // then
+        // After removing the filter, all events should be included
+        // event1 (root event) and event2 (child event) should both be present
+        assertThat(events).hasSize(2);
+        
+        // event1 should be included (root event)
+        assertThat(events).anySatisfy(it -> {
+            assertThat(it.getName()).isEqualTo("event1");
+            assertThat(it.getParentId()).isNull();
+            assertThat(it.getId()).isZero();
+        });
+        
+        // event2 should also be included (child event with parentId)
+        assertThat(events).anySatisfy(it -> {
+            assertThat(it.getName()).isEqualTo("event2");
+            assertThat(it.getParentId()).isEqualTo(0L);
+            assertThat(it.getId()).isEqualTo(1);
         });
     }
 }

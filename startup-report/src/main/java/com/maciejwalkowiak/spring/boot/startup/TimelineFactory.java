@@ -30,7 +30,6 @@ class TimelineFactory {
         return timelineEvents.stream()
                 .map(it -> Event.create(it, timelineEvents, tagsResolver))
                 .sorted(Collections.reverseOrder(Comparator.comparingLong(Event::getValue)))
-                .filter(it -> it.getParentId() == null)
                 .collect(Collectors.toList());
     }
 }
